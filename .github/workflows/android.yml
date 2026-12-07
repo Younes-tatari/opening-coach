@@ -20,33 +20,38 @@ jobs:
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - name: Install Capacitor
-        run: npm install --no-save @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest @capacitor/app@latest @capacitor/splash-screen@latest @capacitor/assets@latest
+        run: npm install
 
       - name: Copy web files into www/
         run: node scripts/build-www.mjs
 
       - name: Create the Android project
+        run: npx cap add android
+
+      - name: Generate app icon and splash screen
+        continue-on-error: true   # if this fails the app still builds (with the default icon)
         run: |
-          npx cap add android
           mkdir -p resources
           cp assets/icons/icon-1024.png resources/icon-only.png
           cp assets/icons/icon-1024.png resources/icon-foreground.png
           cp assets/icons/splash-2732.png resources/splash.png
           cp assets/icons/splash-2732.png resources/splash-dark.png
           npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor '#312e2b' --iconBackgroundColorDark '#312e2b' --splashBackgroundColor '#312e2b' --splashBackgroundColorDark '#312e2b'
-          npx cap sync android
+
+      - name: Copy web files into the Android project
+        run: npx cap sync android
 
       - name: Set version
         run: |

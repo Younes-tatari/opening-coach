@@ -6,8 +6,8 @@
 // row-level-security rules in supabase/schema.sql, not by hiding this key.
 // NEVER put the "service_role"/"secret" key here.
 export const CONFIG = {
-  supabaseUrl: '',          // e.g. 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: '',      // Supabase -> Project Settings -> API Keys -> anon / publishable key
+  supabaseUrl: 'https://nwfltoffszhkvqaxcfwf.supabase.co',          // e.g. 'https://abcdefghijkl.supabase.co'
+  supabaseAnonKey: '',      // PASTE your sb_publishable_... key here (Project Settings -> API Keys). NEVER the sb_secret_ key!
 
   // Pages (routes) that only premium users can open. Empty = everything is free.
   // Example for later: ['play', 'explorer']
@@ -20,4 +20,10 @@ export const CONFIG = {
   contactEmail: '',         // shown on the login page for questions / data deletion requests (optional)
 };
 
+// Safety: tolerate a URL copied with /rest/v1 at the end, and refuse a secret key.
+CONFIG.supabaseUrl = (CONFIG.supabaseUrl || '').trim().replace(/\/(rest|auth)\/v1\/?$/, '').replace(/\/+$/, '');
+if (/^sb_secret_/.test(CONFIG.supabaseAnonKey || '') || /service_role/.test(CONFIG.supabaseAnonKey || '')) {
+  console.error('js/config.js contains a SECRET Supabase key. Use the publishable (sb_publishable_...) / anon key instead.');
+  CONFIG.supabaseAnonKey = '';
+}
 export const cloudEnabled = () => !!(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
