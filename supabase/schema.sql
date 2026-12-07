@@ -87,6 +87,15 @@ begin
   return json_build_object('plan', r.plan, 'is_admin', r.is_admin, 'created_at', r.created_at);
 end $$;
 
+-- ============================================================ table access
+-- Newer Supabase projects do not expose new tables automatically, so allow signed-in users
+-- to use them. The row-level-security policies below still decide WHICH rows each user may touch.
+-- Anonymous visitors get no access at all.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles  to authenticated;
+grant select, insert                 on public.events    to authenticated;
+grant select, insert, update, delete on public.user_data to authenticated;
+
 -- ============================================================ row level security
 
 alter table public.profiles  enable row level security;

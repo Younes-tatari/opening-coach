@@ -31,6 +31,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Set up Android SDK (accept licenses)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 37 platform
+        run: sdkmanager --install "platforms;android-37" "platform-tools" > /dev/null || true
+
       - name: Install Capacitor
         run: npm install
 
@@ -80,7 +86,19 @@ jobs:
       - name: Build (debug, no signing secrets set)
         if: env.HAS_KEYSTORE != 'true'
         run: |
-          cd android && ./gradlew assembleDebug && cd ..
+          cd android
+          chmod +x gradlew
+          set +e
+          ./gradlew assembleDebug --stacktrace > ../gradle.log 2>&1
+          code=$?
+          set -e
+          cd ..
+          if [ $code -ne 0 ]; then
+            tail -120 gradle.log
+            msg=$(grep -E -A6 "What went wrong|error:|requires|Unsupported|Could not|failed for task" gradle.log | head -45 | sed 's/%/%25/g' | awk 1 ORS='%0A')
+            echo "::error title=Gradle build failed::$msg"
+            exit 1
+          fi
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/opening-coach-debug.apk
 
