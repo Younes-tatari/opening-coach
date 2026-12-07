@@ -7,7 +7,7 @@
 // NEVER put the "service_role"/"secret" key here.
 export const CONFIG = {
   supabaseUrl: 'https://nwfltoffszhkvqaxcfwf.supabase.co',          // e.g. 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: '',      // PASTE your sb_publishable_... key here (Project Settings -> API Keys). NEVER the sb_secret_ key!
+  supabaseAnonKey: 'sb_publishable_oblO2UV6KtkVth5CR6UYDQ_ckbnAywQ',      // PASTE your sb_publishable_... key here (Project Settings -> API Keys). NEVER the sb_secret_ key!
 
   // Pages (routes) that only premium users can open. Empty = everything is free.
   // Example for later: ['play', 'explorer']

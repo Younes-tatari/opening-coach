@@ -31,11 +31,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Set up Android SDK (accept licenses)
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android 37 platform
-        run: sdkmanager --install "platforms;android-37" "platform-tools" > /dev/null || true
+      - name: Prepare Android SDK (preinstalled on GitHub's machines)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-37" "platform-tools" > /dev/null || echo "::warning::Could not preinstall Android 37 (Gradle will try itself)"
 
       - name: Install Capacitor
         run: npm install
