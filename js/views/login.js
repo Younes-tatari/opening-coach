@@ -3,8 +3,9 @@ import { h } from '../ui.js';
 import { CONFIG } from '../config.js';
 import { sendCode, verifyCode } from '../cloud.js';
 
-export function renderLogin(root) {
-  document.body.classList.add('auth-mode');
+// mode: 'signup' or 'login' (both use the same email-code step; only the wording differs).
+export function renderLogin(root, mode = 'login') {
+  const signup = mode === 'signup';
   let email = localStorage.getItem('otc.cloud.lastEmail') || '';
   let cooldown = 0, cdTimer = null;
 
@@ -22,7 +23,8 @@ export function renderLogin(root) {
   function stepEmail() {
     card.innerHTML = '';
     const input = h('input.auth-input', { type: 'email', placeholder: 'you@example.com', value: email, autocomplete: 'email', required: true });
-    const btn = h('button.btn.primary.big', { type: 'submit' }, 'Send me a code');
+    const btnLabel = signup ? 'Sign up: email me a code' : 'Email me a code';
+    const btn = h('button.btn.primary.big', { type: 'submit' }, btnLabel);
     const form = h('form', {
       onsubmit: async e => {
         e.preventDefault();
@@ -34,12 +36,19 @@ export function renderLogin(root) {
           localStorage.setItem('otc.cloud.lastEmail', email);
           startCooldown();
           stepCode();
-        } catch (err) { setMsg(err.message, 'bad'); busy(btn, false, 'Send me a code'); }
+        } catch (err) { setMsg(err.message, 'bad'); busy(btn, false, btnLabel); }
       },
     }, h('label.auth-label', 'Email address'), input, btn);
-    card.append(...header('Learn openings, solve puzzles and get coached on your own chess.com games. Free.'),
+    card.append(...header(signup
+        ? 'Create your free account: every opening, unlimited puzzles, coaching on your own chess.com games, and your progress saved on all your devices.'
+        : "Welcome back! Enter your email and we'll send you a sign-in code."),
       form, msg,
-      h('p.small.muted.auth-foot', 'No password needed: we email you a code (and a link) each time you sign in. New here? The same step creates your free account.'),
+      h('p.small.muted.auth-foot', signup
+        ? 'No password needed: we email you a code. What you practised as a guest on this device is kept.'
+        : 'No password needed: we email you a code (and a link) each time you sign in.'),
+      h('div.auth-row',
+        signup ? h('a.btn.link', { href: '#/login' }, 'Already have an account? Log in') : h('a.btn.link', { href: '#/signup' }, 'New here? Sign up free'),
+        h('a.btn.link', { href: '#/coach' }, 'Continue as guest')),
       privacy());
     setTimeout(() => input.focus(), 50);
     const err = sessionStorage.getItem('otc.authError');
@@ -65,6 +74,7 @@ export function renderLogin(root) {
         try {
           await verifyCode(email, code);
           setMsg('Welcome! Loading your coach…', 'good');
+          location.hash = '#/coach';
           location.reload();
         } catch (err) { setMsg(err.message, 'bad'); busy(btn, false, 'Verify & continue'); input.select(); }
       },
@@ -94,7 +104,9 @@ export function renderLogin(root) {
   }
 
   // Signed in from the email link in another tab: continue here too.
-  window.addEventListener('storage', e => { if (e.key === 'otc.cloud.session' && e.newValue) location.reload(); });
+  const onStorage = e => { if (e.key === 'otc.cloud.session' && e.newValue) { location.hash = '#/coach'; location.reload(); } };
+  window.addEventListener('storage', onStorage);
 
   stepEmail();
+  return () => { window.removeEventListener('storage', onStorage); clearInterval(cdTimer); };
 }

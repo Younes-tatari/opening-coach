@@ -15,6 +15,8 @@ import { renderAdmin } from './views/admin.js';
 import { cloud, isAdmin, isPremium, userEmail, signOut } from './cloud.js';
 import { CONFIG } from './config.js';
 import { track } from './track.js';
+import { isGuest, routeLocked, signupWall } from './access.js';
+import { renderLogin } from './views/login.js';
 
 applyTheme();
 
@@ -50,12 +52,18 @@ function drawNav(route) {
   for (const [id, icon, label] of NAV) {
     const href = id === 'train' ? '#/train?mode=review' : `#/${id}`;
     nav.append(h('a.nav-item', { href, class: route === id || (id === 'library' && route === 'opening') ? 'active' : '' },
-      h('span.nav-ico', icon), h('span.nav-label', label), h('span.nav-short', SHORT[id] || label),
+      h('span.nav-ico', icon), h('span.nav-label', label, routeLocked(id) ? h('span.lock', ' 🔒') : null), h('span.nav-short', SHORT[id] || label, routeLocked(id) ? ' 🔒' : ''),
       id === 'train' && due ? h('span.badge', due) : null));
   }
   if (isAdmin()) nav.append(h('a.nav-item', { href: '#/admin', class: route === 'admin' ? 'active' : '' }, h('span.nav-ico', '🛠️'), h('span.nav-label', 'Admin'), h('span.nav-short', 'Admin')));
   nav.append(h('div.grow'));
   if (state.username) nav.append(h('a.nav-user', { href: '#/coach', title: 'chess.com player' }, h('span.dot'), h('span.nav-label', state.username)));
+  if (isGuest()) {
+    nav.append(h('div.nav-account.guest',
+      h('span.nav-label.small.muted', 'Guest: limited access'),
+      h('a.btn.sm.primary', { href: '#/signup' }, 'Sign up free'),
+      h('a.btn.sm', { href: '#/login' }, 'Log in')));
+  }
   if (cloud.session) {
     nav.append(h('div.nav-account',
       h('span.nav-label.small.muted', { title: userEmail() }, userEmail()),
@@ -88,10 +96,14 @@ function render() {
     games: () => renderGames(main, params),
     explorer: () => renderExplorer(main, params),
     settings: () => renderSettings(main),
+    login: () => renderLogin(main, 'login'),
+    signup: () => renderLogin(main, 'signup'),
     admin: () => isAdmin() ? renderAdmin(main) : main.append(h('p.muted', 'Admins only.')),
   };
-  const known = views[route] ? route : 'coach';
+  let known = views[route] ? route : 'coach';
+  if ((known === 'login' || known === 'signup') && !isGuest()) known = 'coach'; // already signed in / no accounts
   if (known !== lastTracked) { track('page', { route: known }); lastTracked = known; }
+  if (routeLocked(known)) { main.append(signupWall()); return; }
   if ((CONFIG.premiumRoutes || []).includes(known) && !isPremium()) { premiumWall(main, known); return; }
   cleanup = views[known]() || null;
   window.scrollTo(0, 0);

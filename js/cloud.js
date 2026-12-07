@@ -268,18 +268,18 @@ function startAnalytics() {
 let soonTimer = null; // send new events within a few seconds
 
 // ---------------- boot ----------------
-// Returns 'local' (accounts disabled), 'login' (must sign in) or 'ready'.
+// Returns 'local' (accounts disabled), 'guest' (not signed in: limited features) or 'ready'.
 export async function bootCloud() {
   if (!cloud.enabled) return 'local';
   try { await consumeEmailLink(); } catch (e) { console.warn(e); sessionStorage.setItem('otc.authError', 'Sign-in failed: ' + e.message); }
   cloud.session = loadSession();
-  if (!cloud.session) return 'login';
+  if (!cloud.session) return 'guest';
   try {
     await token();
   } catch (e) {
     if (navigator.onLine === false) return 'ready'; // offline: keep the local session
     saveSession(null);
-    return 'login';
+    return 'guest';
   }
   try { await withTimeout(bootSync(), 8000); } catch (e) { console.warn('Sync failed', e); }
   onWrite(scheduleSync);

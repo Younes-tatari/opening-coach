@@ -5,7 +5,9 @@ import { h, sound, moveSound, toast } from '../ui.js';
 import {
   loadPuzzles, LEVELS, THEMES, themeLabel, keyThemes, getStats, recordAttempt, saveStreak,
   pickNear, pickRandom, setStartRating, ratingDelta,
+  puzzlesToday,
 } from '../puzzles.js';
+import { isGuest, signupWall, GUEST_PUZZLES_PER_DAY } from '../access.js';
 
 const prefs = { mode: 'rated', level: 'medium', theme: 'any' };
 const MODES = [['rated', '⭐ Rated'], ['practice', '🎯 Practice'], ['streak', '🔥 Streak'], ['stats', '📈 My stats']];
@@ -116,7 +118,17 @@ export function renderPuzzles(root, params) {
     return pickNear(puzzles, 600 + streak * 45, {}, { ...s.seen, ...streakSeen });
   }
 
+  function guestLimitReached() {
+    if (!isGuest() || puzzlesToday() < GUEST_PUZZLES_PER_DAY) return false;
+    clearTimeout(timer); seq++; chess = null; board.interactive = false;
+    body.innerHTML = '';
+    body.append(signupWall(`You've solved today's ${GUEST_PUZZLES_PER_DAY} free puzzles 🎉`,
+      'Sign up free for unlimited puzzles (12,000+), a saved puzzle rating, streaks and stats on all your devices. Or come back tomorrow for more free puzzles.'));
+    return true;
+  }
+
   function nextPuzzle() {
+    if (guestLimitReached()) return;
     if (prefs.mode === 'streak' && streakOver) { streak = 0; streakOver = false; streakSeen = {}; }
     const next = choose();
     if (!next) { clearTimeout(timer); seq++; setFeedback('No puzzles match these filters.', 'warn'); return; }

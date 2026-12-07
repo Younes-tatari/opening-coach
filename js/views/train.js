@@ -3,6 +3,7 @@ import { Chess } from '../../vendor/chess.js';
 import { Board } from '../board.js';
 import { h, sound, moveSound, toast, plyLabel } from '../ui.js';
 import { settings } from '../settings.js';
+import { openingLocked, signupWall } from '../access.js';
 import {
   getLine, getOpening, dueLines, newLines, dueMistakeCards, recordReview, markLearned,
   repertoireIndex, fenKey, cardState, getMistakeCards,
@@ -27,6 +28,8 @@ function buildQueue(params) {
 }
 
 export function renderTrain(root, params) {
+  const lockedOp = params.opening || (params.line && params.line.split('#')[0]);
+  if (lockedOp && openingLocked(lockedOp)) { root.append(signupWall('Sign up free to train this opening')); return; }
   const mode = params.mode || 'review';
   const queue = buildQueue(params);
   let qi = 0;

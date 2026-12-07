@@ -3,6 +3,7 @@ import { Chess } from '../vendor/chess.js';
 import { OPENINGS } from './data/openings.js';
 import { pstore } from './settings.js';
 import { track } from './track.js';
+import { isGuest, GUEST_OPENINGS } from './access.js';
 
 export const fenKey = fen => fen.split(' ').slice(0, 4).join(' ');
 
@@ -45,6 +46,7 @@ export const getLine = id => LINE_BY_ID[id];
 
 // ---------- Repertoire selection ----------
 export function getRepertoireIds() {
+  if (isGuest()) return GUEST_OPENINGS.filter(id => OPENINGS.some(o => o.id === id));
   const ids = pstore.get('repertoire', null);
   if (ids) return ids;
   return OPENINGS.filter(o => o.starter).map(o => o.id);
@@ -52,6 +54,7 @@ export function getRepertoireIds() {
 export function setRepertoireIds(ids) { pstore.set('repertoire', [...new Set(ids)]); }
 export function inRepertoire(id) { return getRepertoireIds().includes(id); }
 export function toggleRepertoire(id) {
+  if (isGuest()) return; // guests always train the free openings
   const ids = getRepertoireIds();
   setRepertoireIds(ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
 }

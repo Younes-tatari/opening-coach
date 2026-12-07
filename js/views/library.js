@@ -3,6 +3,7 @@ import { Chess } from '../../vendor/chess.js';
 import { Board } from '../board.js';
 import { h, miniBoard, moveSound, plyLabel } from '../ui.js';
 import { CATEGORIES } from '../data/openings.js';
+import { isGuest, openingLocked, signupWall, GUEST_OPENINGS } from '../access.js';
 import { getOpenings, getOpening, getLine, inRepertoire, toggleRepertoire, lineMastery, cardState } from '../repertoire.js';
 
 let filter = { cat: 'all', side: 'all', q: '', repOnly: false };
@@ -30,6 +31,8 @@ export function renderLibrary(root) {
 
   root.append(
     h('div.page-head', h('h1', 'Opening Library'), h('p.muted', 'Pick openings for your repertoire (★), learn their lines and practice them with spaced repetition.')),
+    isGuest() ? h('div.card.guest-banner', h('span.grow', '🔓 As a guest you can learn: ', GUEST_OPENINGS.map(getOpening).filter(Boolean).map((o, i) => [i ? ', ' : '', h('b', o.name), o.side === 'w' ? ' (White)' : ' (Black)']), '. Sign up free to unlock all openings.'),
+      h('a.btn.primary', { href: '#/signup' }, 'Sign up free'), h('a.btn', { href: '#/login' }, 'Log in')) : null,
     h('div.toolbar', tabs, h('div.grow'), search, sideSel, repChk),
     grid,
   );
@@ -43,12 +46,15 @@ export function renderLibrary(root) {
       (!filter.repOnly || inRepertoire(o.id)) &&
       (!q || (o.name + ' ' + o.summary + ' ' + o.eco).toLowerCase().includes(q)));
     if (!ops.length) grid.append(h('p.muted', 'No openings match.'));
+    // guests: free openings first
+    if (isGuest()) ops.sort((a, b) => openingLocked(a.id) - openingLocked(b.id));
     for (const op of ops) {
+      const locked = openingLocked(op.id);
       const inRep = inRepertoire(op.id);
       const m = mastery(op);
-      const star = h('button.star', { class: inRep ? 'on' : '', title: inRep ? 'Remove from repertoire' : 'Add to repertoire',
+      const star = locked ? h('span.lock', { title: 'Sign up free to unlock' }, '🔒') : isGuest() ? h('span.chip', 'Free') : h('button.star', { class: inRep ? 'on' : '', title: inRep ? 'Remove from repertoire' : 'Add to repertoire',
         onclick: e => { e.preventDefault(); e.stopPropagation(); toggleRepertoire(op.id); draw(); } }, inRep ? '★' : '☆');
-      grid.append(h('a.op-card', { href: `#/opening/${op.id}` },
+      grid.append(h('a.op-card', { href: `#/opening/${op.id}`, class: locked ? 'locked' : '' },
         miniBoard(openingFen(op), { orientation: op.side === 'w' ? 'white' : 'black', size: 180 }),
         h('div.op-info',
           h('div.op-top', h('span.side-dot', { class: op.side }), h('b', op.name), star),
@@ -63,6 +69,11 @@ export function renderLibrary(root) {
 export function renderOpening(root, id) {
   const op = getOpening(id);
   if (!op) { root.append(h('p', 'Opening not found.')); return; }
+  if (openingLocked(id)) {
+    root.append(h('a.back', { href: '#/library' }, '← Library'),
+      signupWall(op.name, `${op.summary} Sign up free to learn all ${op.lines.length} lines of this opening, plus every other opening in the library, unlimited puzzles and coaching on your own games.`));
+    return;
+  }
   const boardEl = h('div.board-host');
   const side = h('div.panel');
   root.append(h('div.board-layout', boardEl, side));
@@ -86,7 +97,7 @@ export function renderOpening(root, id) {
     h('div.op-meta', h('span.chip', op.side === 'w' ? 'You play White' : 'You play Black'), h('span.chip', op.level), h('span.chip', 'ECO ' + op.eco)),
     h('p', op.summary),
     h('div.ideas', h('b', 'Key ideas'), h('ul', op.ideas.map(i => h('li', i)))),
-    h('div.btn-row', starBtn, h('a.btn.primary', { href: `#/train?mode=learn&opening=${op.id}` }, '📘 Learn all lines'), h('a.btn', { href: `#/train?mode=drill&opening=${op.id}` }, '🎯 Practice all'), op.category !== 'traps' ? h('a.btn', { href: `#/play?opening=${op.id}` }, '🤝 Play it vs Coach') : null),
+    h('div.btn-row', isGuest() ? null : starBtn, h('a.btn.primary', { href: `#/train?mode=learn&opening=${op.id}` }, '📘 Learn all lines'), h('a.btn', { href: `#/train?mode=drill&opening=${op.id}` }, '🎯 Practice all'), op.category !== 'traps' && !isGuest() ? h('a.btn', { href: `#/play?opening=${op.id}` }, '🤝 Play it vs Coach') : null),
     h('h3', 'Lines'), linesBox,
     h('div.viewer', h('div.nav-row',
       h('button.btn.icon', { onclick: () => go(0) }, '⏮'), h('button.btn.icon', { onclick: () => go(ply - 1) }, '◀'),

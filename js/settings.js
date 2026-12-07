@@ -79,5 +79,14 @@ export function setActiveProfile(name) {
   const profiles = new Set(data.profiles || []);
   if (name) profiles.add(name);
   data.profiles = [...profiles];
+  // First time this chess.com player is used here: carry over the progress made before connecting
+  // (e.g. as a guest), so nothing practised is lost.
+  if (name) {
+    const to = `otc.p.${name.toLowerCase()}.`, from = 'otc.p.guest.';
+    const keys = Object.keys(localStorage);
+    if (!keys.some(k => k.startsWith(to))) {
+      for (const k of keys) if (k.startsWith(from)) localStorage.setItem(to + k.slice(from.length), localStorage.getItem(k));
+    }
+  }
   settings.set('activeProfile', name);
 }

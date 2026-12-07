@@ -6,8 +6,10 @@ import { state, connect, reloadGames, setFilters, derived, logout, saveScan } fr
 import { coachInsights, suggestRepertoire, pct, engineScan } from '../analysis.js';
 import { dueLines, newLines, dueMistakeCards, repertoireLines, getRepertoireIds, toggleRepertoire, inRepertoire, addMistakeCard, streak, getOpenings } from '../repertoire.js';
 import { Chess } from '../../vendor/chess.js';
+import { isGuest, GUEST_OPENINGS, GUEST_PUZZLES_PER_DAY } from '../access.js';
 
 export function renderCoach(root) {
+  if (isGuest()) return renderGuestHome(root);
   if (!state.username) return renderWelcome(root);
 
   const d = derived();
@@ -212,4 +214,53 @@ function renderWelcome(root) {
     recent.length ? h('div.recent', h('span.muted', 'Recent: '), recent.map(r => h('button.btn.sm', { onclick: () => connect(r) }, r))) : null,
     h('p.muted.small', 'No password needed — only public game data from the chess.com API is used. Everything stays in this browser.'),
     h('div.btn-row.center', h('a.btn', { href: '#/library' }, 'Browse openings without an account'))));
+}
+
+// Home page for visitors who are not signed in.
+function renderGuestHome(root) {
+  const free = GUEST_OPENINGS.map(id => getOpenings().find(o => o.id === id)).filter(Boolean);
+  const due = dueLines().length, fresh = newLines().length, left = Math.max(0, GUEST_PUZZLES_PER_DAY - puzzlesToday());
+  root.append(h('div.guest-home',
+    h('div.welcome',
+      h('div.hero-icon', '♞'),
+      h('h1', 'Your personal opening coach'),
+      h('p.lead', 'Learn openings move by move, practise them with spaced repetition, solve puzzles, and get coached on your own chess.com games.'),
+      h('div.btn-row.center',
+        h('a.btn.primary.big', { href: '#/signup' }, 'Sign up free'),
+        h('a.btn.big', { href: '#/login' }, 'Log in')),
+      h('p.muted.small', 'Free, no password: we email you a code. Or try it as a guest below.')),
+    h('h2', 'Try it now as a guest'),
+    h('div.guest-cards',
+      ...free.map(o => h('div.card',
+        h('div', h('span.side-dot', { class: o.side }), ' ', h('b', o.name), h('span.muted.small', o.side === 'w' ? ' · as White' : ' · as Black')),
+        miniBoard(o.lines.length ? getStartFen(o) : new Chess().fen(), { orientation: o.side === 'w' ? 'white' : 'black', size: 200 }),
+        h('p.small.muted', o.summary),
+        h('div.btn-row', h('a.btn.primary', { href: `#/opening/${o.id}` }, '📘 Learn'), h('a.btn', { href: `#/train?mode=drill&opening=${o.id}` }, '🎯 Practice')))),
+      h('div.card',
+        h('b', '🧩 Puzzles'),
+        h('p.small.muted', `${left} of ${GUEST_PUZZLES_PER_DAY} free puzzles left today. Your puzzle rating: ${getPuzzleStats().rating}.`),
+        h('a.btn.primary', { href: '#/puzzles' }, 'Solve puzzles')),
+      h('div.card',
+        h('b', '🎯 Your training'),
+        h('p.small.muted', `${due} lines due for review · ${fresh} new lines · ${streak()}🔥 day streak`),
+        h('a.btn', { href: '#/train?mode=review' }, '▶ Train'))),
+    h('div.card',
+      h('h2', '🔒 Unlocked with a free account'),
+      h('ul.locked-list',
+        h('li', 'All 40+ openings and 230+ lines, with traps'),
+        h('li', 'Unlimited puzzles (12,000+ from beginner to master)'),
+        h('li', 'Analysis of your own chess.com games'),
+        h('li', 'Personal coach advice and mistake drills'),
+        h('li', 'Play your openings vs the Coach'),
+        h('li', 'Opening explorer'),
+        h('li', 'Progress saved and synced on all your devices')),
+      h('div.btn-row', h('a.btn.primary', { href: '#/signup' }, 'Sign up free'), h('span.muted.small', 'What you practise as a guest is kept when you sign up.')))));
+}
+
+function getStartFen(op) {
+  // position after the first few moves of the opening's main line
+  const c = new Chess();
+  const toks = op.lines[0].pgn.replace(/\{[^}]*\}/g, ' ').split(/\s+/).filter(t => t && !/^\d+\.+$/.test(t));
+  for (const t of toks.slice(0, 5)) { try { c.move(t); } catch { break; } }
+  return c.fen();
 }

@@ -13,6 +13,13 @@ export const CONFIG = {
   // Example for later: ['play', 'explorer']
   premiumRoutes: [],
 
+  // What visitors can use WITHOUT signing up (guest mode). Everything else asks them to sign up (free).
+  guest: {
+    openings: ['italian-white', 'caro-kann'],   // opening ids from js/data/openings/*.js
+    puzzlesPerDay: 10,
+    lockedRoutes: ['play', 'games', 'explorer'], // pages guests can't open (also analysing chess.com games)
+  },
+
   siteName: 'Opening Coach',
   // Link to the Android APK, shown in Settings -> Get the app. e.g.
   // 'https://github.com/YOUR-NAME/opening-coach/releases/latest/download/opening-coach.apk'

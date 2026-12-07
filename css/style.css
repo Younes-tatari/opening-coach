@@ -373,8 +373,7 @@ tr.detail > td { background: var(--panel2); }
 .recent-item.ok { color: var(--accent2); } .recent-item.bad { color: var(--danger); }
 
 /* ---------- Login ---------- */
-body.auth-mode { display: block; }
-.auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.auth-wrap { min-height: 80vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .auth-card { width: 100%; max-width: 420px; background: var(--panel); border-radius: 12px; padding: 32px 30px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .auth-logo { font-size: 46px; color: var(--accent); line-height: 1; }
 .auth-card h1 { margin: 6px 0 4px; font-size: 26px; }
@@ -397,6 +396,18 @@ body.auth-mode { display: block; }
 .nav-account .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
 .chip.premium { background: #f7c045; color: #262421; align-self: flex-start; }
 .premium-wall { max-width: 520px; margin: 60px auto; text-align: center; }
+.signup-wall .btn-row { justify-content: center; margin: 16px 0 6px; }
+.nav-account.guest .btn { justify-content: center; }
+.nav-label .lock, .op-card .lock { font-size: 12px; opacity: .8; }
+.op-card.locked .mini-board { opacity: .45; }
+.guest-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid var(--accent); }
+.guest-banner .grow { min-width: 220px; }
+.guest-home { max-width: 900px; margin: 0 auto; }
+.guest-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 18px 0; }
+.guest-cards .card { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.guest-cards .card .btn { align-self: flex-start; margin-top: auto; }
+.locked-list { columns: 2; padding-left: 18px; }
+@media (max-width: 760px) { .locked-list { columns: 1; } }
 
 /* ---------- Admin ---------- */
 .kpis .stat small { display: block; margin-top: 4px; font-size: 12px; }
@@ -438,3 +449,5 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   .seg { flex-wrap: wrap; }
   .seg button { padding: 7px 10px; }
 }
+.nav-item .nav-label { white-space: nowrap; }
+.btn.link, a.btn.link { box-shadow: none; text-decoration: none; }
