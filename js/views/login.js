@@ -39,9 +39,11 @@ export function renderLogin(root) {
     }, h('label.auth-label', 'Email address'), input, btn);
     card.append(...header('Learn openings, solve puzzles and get coached on your own chess.com games. Free.'),
       form, msg,
-      h('p.small.muted.auth-foot', 'No password needed: we email you a short code each time you sign in. New here? The same step creates your free account.'),
+      h('p.small.muted.auth-foot', 'No password needed: we email you a code (and a link) each time you sign in. New here? The same step creates your free account.'),
       privacy());
     setTimeout(() => input.focus(), 50);
+    const err = sessionStorage.getItem('otc.authError');
+    if (err) { sessionStorage.removeItem('otc.authError'); setMsg(err, 'bad'); }
   }
 
   function stepCode() {
@@ -68,8 +70,8 @@ export function renderLogin(root) {
       },
     }, h('label.auth-label', 'Verification code'), input, btn);
     card.append(...header(''),
-      h('p', 'We sent a code to ', h('b', email), '. Enter it below.'),
-      h('p.small.muted', 'Can\'t find it? Check your spam / promotions folder. Codes expire after about an hour.'),
+      h('p', 'We sent an email to ', h('b', email), '. Enter the code from it below, or just click the sign-in link in the email (on this device).'),
+      h('p.small.muted', 'Can\'t find it? Check your spam / promotions folder. Codes and links expire after about an hour and work only once.'),
       form, msg,
       h('div.auth-row', resend, h('button.btn.link', { type: 'button', onclick: () => { setMsg(''); stepEmail(); } }, 'Use a different email')));
     setTimeout(() => input.focus(), 50);
@@ -90,6 +92,9 @@ export function renderLogin(root) {
         'We never sell your data or send you marketing emails without asking. Your chess.com games are read from chess.com\'s public API.' +
         (CONFIG.contactEmail ? ` To delete your account, contact ${CONFIG.contactEmail}.` : '')));
   }
+
+  // Signed in from the email link in another tab: continue here too.
+  window.addEventListener('storage', e => { if (e.key === 'otc.cloud.session' && e.newValue) location.reload(); });
 
   stepEmail();
 }

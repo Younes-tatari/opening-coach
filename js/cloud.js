@@ -50,7 +50,37 @@ function friendlyError(j, status) {
 
 // ---------------- auth ----------------
 export async function sendCode(email) {
-  await authFetch('otp', { email: email.trim().toLowerCase(), create_user: true });
+  // Where the link in the email should bring the user back to (this site). The native app has no
+  // public address, so there the link falls back to the "Site URL" set in Supabase.
+  const here = location.origin + location.pathname;
+  const q = /^https?:/.test(location.protocol) && !window.Capacitor && !/^(localhost|127\.)/.test(location.hostname)
+    ? '?redirect_to=' + encodeURIComponent(here) : '';
+  await authFetch('otp' + q, { email: email.trim().toLowerCase(), create_user: true });
+}
+
+// The user clicked the link in the sign-in email: Supabase sends them back with the session
+// (or an error) in the URL fragment, e.g. #access_token=...&refresh_token=...  or  #error=...
+async function consumeEmailLink() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  if (!/(^|&)(access_token|error|error_code)=/.test(raw)) return;
+  const p = new URLSearchParams(raw);
+  history.replaceState(null, '', location.pathname + location.search + '#/coach');
+  if (!p.get('access_token')) {
+    const why = p.get('error_description') || p.get('error') || 'The sign-in link did not work.';
+    sessionStorage.setItem('otc.authError', /expired|invalid/i.test(why)
+      ? 'This sign-in link has expired or was already used. Request a new code below.' : why.replace(/\+/g, ' '));
+    return;
+  }
+  const at = p.get('access_token');
+  const r = await fetch(base() + '/auth/v1/user', { headers: { apikey: CONFIG.supabaseAnonKey, Authorization: 'Bearer ' + at } });
+  if (!r.ok) { sessionStorage.setItem('otc.authError', 'The sign-in link could not be verified. Please request a new code.'); return; }
+  const user = await r.json();
+  const s = normSession({ access_token: at, refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, expires_at: +p.get('expires_at') || 0, user });
+  const prevUid = localStorage.getItem(UID_KEY);
+  if (prevUid && prevUid !== s.user.id) clearLocalData();
+  saveSession(s);
+  localStorage.setItem(UID_KEY, s.user.id);
+  try { await initialSync(); } catch (e) { console.warn('Initial sync failed', e); }
 }
 
 export async function verifyCode(email, code) {
@@ -241,6 +271,7 @@ let soonTimer = null; // send new events within a few seconds
 // Returns 'local' (accounts disabled), 'login' (must sign in) or 'ready'.
 export async function bootCloud() {
   if (!cloud.enabled) return 'local';
+  try { await consumeEmailLink(); } catch (e) { console.warn(e); sessionStorage.setItem('otc.authError', 'Sign-in failed: ' + e.message); }
   cloud.session = loadSession();
   if (!cloud.session) return 'login';
   try {
