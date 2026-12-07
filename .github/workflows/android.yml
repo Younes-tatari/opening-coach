@@ -52,10 +52,24 @@ jobs:
         run: |
           mkdir -p resources
           cp assets/icons/icon-1024.png resources/icon-only.png
-          cp assets/icons/icon-1024.png resources/icon-foreground.png
+          cp assets/icons/icon-foreground.png resources/icon-foreground.png
+          cp assets/icons/icon-background.png resources/icon-background.png
           cp assets/icons/splash-2732.png resources/splash.png
           cp assets/icons/splash-2732.png resources/splash-dark.png
-          npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor '#312e2b' --iconBackgroundColorDark '#312e2b' --splashBackgroundColor '#312e2b' --splashBackgroundColorDark '#312e2b'
+          npx capacitor-assets generate --android --assetPath resources
+          ls android/app/src/main/res/mipmap-xxxhdpi || true
+
+      - name: Check the app icon files
+        run: |
+          RES=android/app/src/main/res
+          # The adaptive icon XML refers to mipmap/ic_launcher_background and _foreground: make sure both exist.
+          for name in background foreground; do
+            if ! ls $RES/mipmap-*/ic_launcher_$name.* > /dev/null 2>&1 && ! ls $RES/drawable*/ic_launcher_$name.* > /dev/null 2>&1; then
+              echo "::warning::ic_launcher_$name missing, adding it"
+              mkdir -p $RES/mipmap-xxxhdpi
+              cp assets/icons/icon-$name.png $RES/mipmap-xxxhdpi/ic_launcher_$name.png
+            fi
+          done
 
       - name: Copy web files into the Android project
         run: npx cap sync android
