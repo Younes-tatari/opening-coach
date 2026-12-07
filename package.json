@@ -1,0 +1,9 @@
+{
+  "name": "opening-coach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Opening Coach: chess opening trainer. The website needs no build step; this file is only used to build the Android app (see ANDROID.md).",
+  "scripts": {
+    "www": "node scripts/build-www.mjs"
+  }
+}
